@@ -1,10 +1,26 @@
 import 'server-only';
 
-import { isValidObjectId } from 'mongoose';
+import { isValidObjectId, Types } from 'mongoose';
 import { auth } from '@/auth';
 import { TaskModel, type Task, type TaskDocument } from '@/models/task';
 import { connectDb } from '@/utils/database';
 import { NotFoundError, UnauthorizedError } from './errors';
+
+// .lean() / toObject() で得られる実行時の生の形。_id と userId は ObjectId のまま。
+type LeanTask = Task & {
+	_id: Types.ObjectId;
+	userId: Types.ObjectId;
+	createdAt: Date;
+	updatedAt: Date;
+};
+
+// TaskDocument は「クライアントに安全に渡せる形」（_id / userId が string）と定義しているため、
+// DAL の戻り値はここで必ず文字列化してから返す。
+const toTaskDocument = (raw: LeanTask): TaskDocument => ({
+	...raw,
+	_id: raw._id.toString(),
+	userId: raw.userId.toString(),
+});
 
 // セッションから userId を取得する。認可の単一の責任地点はここではなく、
 // これを使う各関数のクエリ条件側（原則1）だが、まず身元がなければ弾く。
@@ -39,24 +55,27 @@ const getTodayDateString = (): string => {
 export const getTasks = async (): Promise<TaskDocument[]> => {
 	const userId = await requireUserId();
 	await connectDb();
-	return TaskModel.find({ userId }).sort({ createdAt: -1 }).lean<TaskDocument[]>();
+	const tasks = await TaskModel.find({ userId }).sort({ createdAt: -1 }).lean<LeanTask[]>();
+	return tasks.map(toTaskDocument);
 };
 
 export const getCompletedTasks = async (): Promise<TaskDocument[]> => {
 	const userId = await requireUserId();
 	await connectDb();
-	return TaskModel.find({ userId, isCompleted: true })
+	const tasks = await TaskModel.find({ userId, isCompleted: true })
 		.sort({ createdAt: -1 })
-		.lean<TaskDocument[]>();
+		.lean<LeanTask[]>();
+	return tasks.map(toTaskDocument);
 };
 
 export const getExpiredTasks = async (): Promise<TaskDocument[]> => {
 	const userId = await requireUserId();
 	await connectDb();
 	const today = getTodayDateString();
-	return TaskModel.find({ userId, isCompleted: false, dueDate: { $lt: today } })
+	const tasks = await TaskModel.find({ userId, isCompleted: false, dueDate: { $lt: today } })
 		.sort({ dueDate: 1 })
-		.lean<TaskDocument[]>();
+		.lean<LeanTask[]>();
+	return tasks.map(toTaskDocument);
 };
 
 // 他人のものと存在しないものを区別しないため、不正な ObjectId も null を返す
@@ -66,15 +85,17 @@ export const getTaskById = async (id: string): Promise<TaskDocument | null> => {
 		return null;
 	}
 	await connectDb();
-	return TaskModel.findOne({ _id: id, userId }).lean<TaskDocument>();
+	const task = await TaskModel.findOne({ _id: id, userId }).lean<LeanTask | null>();
+	return task ? toTaskDocument(task) : null;
 };
 
 export const createTask = async (input: Task): Promise<TaskDocument> => {
 	const userId = await requireUserId();
 	await connectDb();
 	const created = await TaskModel.create({ ...pickTaskInput(input), userId });
-	// 他の関数の .lean() と形を揃えるため、Mongoose ドキュメントのメソッド等を持たない素のオブジェクトにする
-	return created.toObject();
+	// 他の関数の戻り値と形を揃えるため、Mongoose ドキュメントのメソッド等を持たない素のオブジェクトにし、
+	// _id / userId を文字列化する
+	return toTaskDocument(created.toObject());
 };
 
 export const updateTask = async (id: string, input: Task): Promise<void> => {

@@ -53,4 +53,5 @@ const taskSchema = new mongoose.Schema<TaskSchema>(
 taskSchema.index({ userId: 1, isCompleted: 1, dueDate: 1 });
 
 // モデルの作成(モデルがある場合。タスクモデルが存在しない場合新しくモデルを作成する)
-export const TaskModel: Model<TaskSchema> = mongoose.models.Task || mongoose.model<TaskSchema>('Task', taskSchema);
+export const TaskModel: Model<TaskSchema> =
+	mongoose.models.Task || mongoose.model<TaskSchema>('Task', taskSchema);
