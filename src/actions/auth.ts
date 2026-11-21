@@ -15,10 +15,18 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // MongoDB の duplicate key エラーかどうかを判定する
 // 事前に getUserByEmail で重複チェックしていても、同時登録の競合で発生しうる
 const isDuplicateKeyError = (error: unknown): boolean => {
-	return typeof error === 'object' && error !== null && 'code' in error && (error as { code: unknown }).code === 11000;
+	return (
+		typeof error === 'object' &&
+		error !== null &&
+		'code' in error &&
+		(error as { code: unknown }).code === 11000
+	);
 };
 
-export const signup = async (prevState: SignupFormState, formData: FormData): Promise<SignupFormState> => {
+export const signup = async (
+	prevState: SignupFormState,
+	formData: FormData,
+): Promise<SignupFormState> => {
 	const name = (formData.get('name') as string | null)?.trim() ?? '';
 	const email = (formData.get('email') as string | null)?.trim().toLowerCase() ?? '';
 	const password = (formData.get('password') as string | null) ?? '';
@@ -27,13 +35,18 @@ export const signup = async (prevState: SignupFormState, formData: FormData): Pr
 		return { error: '名前を入力してください' };
 	}
 
+	if (name.length > 100) {
+		return { error: '名前は100文字以内で入力してください' };
+	}
+
 	if (!EMAIL_REGEX.test(email)) {
 		return { error: 'メールアドレスの形式が正しくありません' };
 	}
 
-	// bcrypt は72バイトを超える部分を切り捨てるため、上限も設ける
-	if (password.length < 8 || password.length > 72) {
-		return { error: 'パスワードは8文字以上72文字以内で入力してください' };
+	// bcrypt は72バイトを超える部分を切り捨てるため、マルチバイト文字も考慮してバイト数で判定する
+	const passwordByteLength = new TextEncoder().encode(password).length;
+	if (password.length < 8 || passwordByteLength > 72) {
+		return { error: 'パスワードは8文字以上72バイト以内で入力してください' };
 	}
 
 	const existingUser = await getUserByEmail(email);
@@ -50,6 +63,7 @@ export const signup = async (prevState: SignupFormState, formData: FormData): Pr
 			return { error: 'このメールアドレスは既に登録されています' };
 		}
 
+		console.error('ユーザー作成に失敗しました', error);
 		return { error: 'アカウントの作成に失敗しました' };
 	}
 
@@ -65,5 +79,7 @@ export const signup = async (prevState: SignupFormState, formData: FormData): Pr
 		throw error;
 	}
 
-	return prevState;
+	// signIn が成功した場合は上の行で NEXT_REDIRECT が throw されるため、
+	// この行には実際には到達しない（TypeScript の戻り値の型を満たすためのもの）
+	return { error: '' };
 };

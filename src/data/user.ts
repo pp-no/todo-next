@@ -17,7 +17,11 @@ export const getUserByEmail = async (email: string): Promise<UserDocument | null
 };
 
 // 新規登録時にも同様にセッションを要求しない。
-export const createUser = async ({ name, email, passwordHash }: NewUserInput): Promise<UserDocument> => {
+export const createUser = async ({
+	name,
+	email,
+	passwordHash,
+}: NewUserInput): Promise<UserDocument> => {
 	await connectDb();
 	return UserModel.create({ name, email, passwordHash });
 };
