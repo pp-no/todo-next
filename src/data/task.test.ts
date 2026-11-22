@@ -1,6 +1,7 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi, type Mock } from 'vitest';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
+import type { Session } from 'next-auth';
 
 // data/task.ts が依存する @/auth をモックに差し替える。
 // セッションの中身はテストケースごとに auth のモック戻り値を切り替えて制御する。
@@ -21,7 +22,11 @@ import {
 	deleteTask,
 } from '@/data/task';
 
-const mockedAuth = vi.mocked(auth);
+// next-auth の auth はミドルウェア用途・getServerSideProps用途などを含む複数の
+// 呼び出しシグネチャを持つ交差型のため、vi.mocked(auth) だとミドルウェア用の
+// 型（NextMiddleware）が推論されてしまう。DAL が使うのは「引数なしでセッション
+// を返す」用途のみなので、その型に絞って扱う。
+const mockedAuth = vi.mocked(auth) as unknown as Mock<() => Promise<Session | null>>;
 
 const mockSessionAs = (userId: string) => {
 	mockedAuth.mockResolvedValue({
