@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import TaskCard from '@/components/TaskCard/TaskCard';
+import UserMenu from '@/components/UserMenu/UserMenu';
 import { TaskDocument } from '@/models/task';
 import Link from 'next/link';
 
@@ -18,9 +19,10 @@ import {
 
 interface MainPageClientProps {
 	allTasks: TaskDocument[];
+	userName?: string | null;
 }
 
-export default function MainPageClient({ allTasks }: MainPageClientProps) {
+export default function MainPageClient({ allTasks, userName }: MainPageClientProps) {
 	const [isMenuOpen, setIsMenuOpen] = useState(false);
 	const [filterStatus, setFilterStatus] = useState<'all' | 'pending' | 'completed'>('all');
 
@@ -106,6 +108,12 @@ export default function MainPageClient({ allTasks }: MainPageClientProps) {
 							<PiPlusBold />
 							<span>新しいタスク</span>
 						</Link>
+
+						{userName && (
+							<div className="mt-6 pt-4 border-t border-ink/10">
+								<UserMenu userName={userName} />
+							</div>
+						)}
 					</div>
 				</div>
 			</div>

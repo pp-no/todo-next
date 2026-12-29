@@ -1,8 +1,13 @@
 import NavList from './NavList/NavList';
+import UserMenu from '@/components/UserMenu/UserMenu';
 import Link from 'next/link';
 import { PiPlusBold, PiNotePencil } from 'react-icons/pi';
 
-const SideMenu = () => {
+interface SideMenuProps {
+	userName?: string | null;
+}
+
+const SideMenu = ({ userName }: SideMenuProps) => {
 	return (
 		<nav className="hidden md:flex flex-col w-64 h-screen bg-card border-r border-ink/15 shrink-0">
 			{/* ロゴ */}
@@ -26,6 +31,13 @@ const SideMenu = () => {
 					<span>新しいタスク</span>
 				</Link>
 			</div>
+
+			{/* ログイン中のユーザー */}
+			{userName && (
+				<div className="px-4 py-3 border-t border-ink/10">
+					<UserMenu userName={userName} />
+				</div>
+			)}
 		</nav>
 	);
 };

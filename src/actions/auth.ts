@@ -2,8 +2,9 @@
 
 import bcrypt from 'bcryptjs';
 import { AuthError } from 'next-auth';
-import { signIn } from '@/auth';
+import { signIn, signOut } from '@/auth';
 import { getUserByEmail, createUser } from '@/data/user';
+import { getSafeCallbackUrl } from '@/utils/callbackUrl';
 
 // サーバアクション内でエラーが起きた場合
 export interface SignupFormState {
@@ -82,4 +83,46 @@ export const signup = async (
 	// signIn が成功した場合は上の行で NEXT_REDIRECT が throw されるため、
 	// この行には実際には到達しない（TypeScript の戻り値の型を満たすためのもの）
 	return { error: '' };
+};
+
+export interface LoginFormState {
+	error: string;
+}
+
+export const login = async (
+	prevState: LoginFormState,
+	formData: FormData,
+): Promise<LoginFormState> => {
+	const email = (formData.get('email') as string | null)?.trim().toLowerCase() ?? '';
+	const password = (formData.get('password') as string | null) ?? '';
+
+	if (!email || !password) {
+		return { error: 'メールアドレスとパスワードを入力してください' };
+	}
+
+	const redirectTo = getSafeCallbackUrl(formData.get('callbackUrl'));
+
+	// signup と同じく、AuthError だけを捕まえて NEXT_REDIRECT は通す
+	try {
+		await signIn('credentials', { email, password, redirectTo });
+	} catch (error) {
+		if (!(error instanceof AuthError)) {
+			throw error;
+		}
+
+		// 登録の有無を推測されないよう、メールとパスワードのどちらが違うかは区別しない
+		if (error.type === 'CredentialsSignin') {
+			return { error: 'メールアドレスまたはパスワードが正しくありません' };
+		}
+
+		console.error('ログインに失敗しました', error);
+		return { error: 'ログインに失敗しました' };
+	}
+
+	// signup と同じく、成功時はここに到達しない
+	return { error: '' };
+};
+
+export const logout = async (): Promise<void> => {
+	await signOut({ redirectTo: '/login' });
 };

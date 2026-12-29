@@ -14,7 +14,7 @@ Next.js の App Router は、従来の Pages Router と設計思想が大きく�
 
 - **Server Components からのデータ取得**：`page.tsx` で `fetch` を介さずデータアクセス層（`src/data/`）を呼ぶことで、不要なネットワークラウンドトリップを排除し、所有権の確認をデータアクセス層に集約
 - **Server Actions によるミューテーション**：フォーム送信を API Route ではなく Server Actions で処理し、クライアントの JavaScript を最小化
-- **Middleware による認証**：環境変数フラグで Basic 認証を ON/OFF できる仕組みを実装し、本番デプロイ時のアクセス制御に対応
+- **認証と認可の分離**：`proxy.ts` は未ログインを `/login` へ移すリダイレクトに徹し、データの保護はデータアクセス層が担う
 
 ---
 
@@ -27,7 +27,7 @@ Next.js の App Router は、従来の Pages Router と設計思想が大きく�
 | フィルタリング | すべて・未完了・完了済みで絞り込み |
 | 期限切れ検出 | 期限を過ぎたタスクを自動判定して一覧表示 |
 | 期限間近アラート | 期限まで3日以内のタスクをカード上で強調表示 |
-| Basic 認証 | 環境変数で有効化できる簡易アクセス制限 |
+| ユーザー認証 | メール/パスワードで新規登録・ログイン・ログアウト。タスクはユーザーごとに分離 |
 
 ---
 
@@ -67,10 +67,8 @@ npm install
 # MongoDB 接続文字列
 DB_URI=mongodb+srv://<ユーザー名>:<パスワード>@<クラスター>.mongodb.net/...
 
-# Basic 認証（省略可。"true" にすると有効化）
-IS_BASIC_AUTH_ENABLED=true
-BASIC_AUTH_USER=<ユーザー名>
-BASIC_AUTH_PASS=<パスワード>
+# セッション JWT の署名鍵（openssl rand -base64 32 で生成）
+AUTH_SECRET=<署名鍵>
 ```
 
 ### 4. 開発サーバーの起動
