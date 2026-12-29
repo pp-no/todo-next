@@ -1,6 +1,7 @@
 'use client';
 
 import { signup, SignupFormState } from '@/actions/auth';
+import Link from 'next/link';
 import { useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { PiUserPlusBold } from 'react-icons/pi';
@@ -93,6 +94,13 @@ const SignupForm = () => {
 
 				<SubmitButton />
 			</form>
+
+			<p className="mt-6 text-center text-sm text-ink-soft">
+				アカウントをお持ちの方は{' '}
+				<Link href="/login" className="font-bold text-ink underline">
+					ログイン
+				</Link>
+			</p>
 		</div>
 	);
 };
