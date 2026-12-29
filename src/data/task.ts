@@ -41,7 +41,7 @@ const pickTaskInput = (input: Task): Task => ({
 	isCompleted: input.isCompleted,
 });
 
-// expired/page.tsx と同じロジック（タイムゾーン挙動を変えない）
+// dueDate（YYYY-MM-DD の文字列）と比較するため、実行環境のタイムゾーンでの今日を同じ形式にする
 const getTodayDateString = (): string => {
 	return new Date()
 		.toLocaleDateString('ja-JP', {

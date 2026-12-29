@@ -1,6 +1,6 @@
 'use client';
 
-import { FormState, updateTask } from '@/actions/task';
+import { FormState } from '@/actions/task';
 import { TaskDocument } from '@/models/task';
 import { useState, useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
@@ -9,6 +9,8 @@ import Link from 'next/link';
 
 interface EditTaskFormProps {
 	task: TaskDocument;
+	// タスク ID を束縛済みの更新 Action（このコンポーネント内で .bind() しないこと）
+	updateTaskAction: (state: FormState, formData: FormData) => Promise<FormState>;
 }
 
 // レンダーのたびに再生成されないようモジュールスコープに置く
@@ -31,15 +33,14 @@ const SubmitButton = () => {
 	);
 };
 
-const EditTaskForm: React.FC<EditTaskFormProps> = ({ task }) => {
+const EditTaskForm: React.FC<EditTaskFormProps> = ({ task, updateTaskAction }) => {
 	const [title, setTitle] = useState(task.title);
 	const [description, setDescription] = useState(task.description);
 	const [dueDate, setDueDate] = useState(task.dueDate);
 	const [isCompleted, setIsCompleted] = useState(task.isCompleted);
 
-	const updateTaskWithId = updateTask.bind(null, task._id);
 	const initialState: FormState = { error: '' };
-	const [state, formAction] = useActionState(updateTaskWithId, initialState);
+	const [state, formAction] = useActionState(updateTaskAction, initialState);
 
 	return (
 		<div className="max-w-md mx-auto px-4">
