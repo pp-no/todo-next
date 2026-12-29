@@ -12,7 +12,7 @@ Next.js の App Router は、従来の Pages Router と設計思想が大きく�
 
 ### 技術的に意識した点
 
-- **Server Components からの直接 DB 呼び出し**：`page.tsx` で `fetch` を介さず Mongoose を直接呼ぶことで、不要なネットワークラウンドトリップを排除
+- **Server Components からのデータ取得**：`page.tsx` で `fetch` を介さずデータアクセス層（`src/data/`）を呼ぶことで、不要なネットワークラウンドトリップを排除し、所有権の確認をデータアクセス層に集約
 - **Server Actions によるミューテーション**：フォーム送信を API Route ではなく Server Actions で処理し、クライアントの JavaScript を最小化
 - **Middleware による認証**：環境変数フラグで Basic 認証を ON/OFF できる仕組みを実装し、本番デプロイ時のアクセス制御に対応
 

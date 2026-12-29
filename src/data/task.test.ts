@@ -178,6 +178,36 @@ describe('data/task', () => {
 		});
 	});
 
+	describe('getCompletedTasks', () => {
+		it('ユーザーAが呼ぶと自分の完了済みタスクが返り（正の対照）、ユーザーBの完了済みタスクは混ざらない', async () => {
+			const userAId = new Types.ObjectId().toString();
+			const userBId = new Types.ObjectId().toString();
+
+			await seedTask(userAId, { title: 'A-完了', isCompleted: true });
+			await seedTask(userBId, { title: 'B-完了', isCompleted: true });
+
+			mockSessionAs(userAId);
+			const tasks = await getCompletedTasks();
+
+			expect(tasks.map(task => task.title)).toEqual(['A-完了']);
+		});
+	});
+
+	describe('getExpiredTasks', () => {
+		it('ユーザーAが呼ぶと自分の期限切れタスクが返り（正の対照）、ユーザーBの期限切れタスクは混ざらない', async () => {
+			const userAId = new Types.ObjectId().toString();
+			const userBId = new Types.ObjectId().toString();
+
+			await seedTask(userAId, { title: 'A-期限切れ', dueDate: '2000-01-01' });
+			await seedTask(userBId, { title: 'B-期限切れ', dueDate: '2000-01-01' });
+
+			mockSessionAs(userAId);
+			const tasks = await getExpiredTasks();
+
+			expect(tasks.map(task => task.title)).toEqual(['A-期限切れ']);
+		});
+	});
+
 	describe('セッションなし', () => {
 		it('auth が null を返すとき、各関数は UnauthorizedError で reject する', async () => {
 			mockNoSession();
