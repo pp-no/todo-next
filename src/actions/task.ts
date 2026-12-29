@@ -54,6 +54,10 @@ export const updateTask = async (id: string, state: FormState, formData: FormDat
 	};
 
 	try {
+		// 束縛した引数もリクエストから改ざんできるため、文字列でなければ存在しないものとして扱う
+		if (typeof id !== 'string') {
+			throw new NotFoundError();
+		}
 		await taskDal.updateTask(id, updateTask);
 	} catch (error) {
 		return toErrorState(error, 'タスクの更新に失敗しました');
@@ -63,8 +67,13 @@ export const updateTask = async (id: string, state: FormState, formData: FormDat
 	redirect('/');
 };
 
-export const deleteTask = async (id: string, state: FormState) => {
+export const deleteTask = async (state: FormState, formData: FormData) => {
+	const id = formData.get('id');
+
 	try {
+		if (typeof id !== 'string') {
+			throw new NotFoundError();
+		}
 		await taskDal.deleteTask(id);
 	} catch (error) {
 		return toErrorState(error, 'タスクの削除に失敗しました');

@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { updateTask } from '@/actions/task';
 import EditTaskForm from '@/components/EditTaskForm/EditTaskForm';
 import { getTaskById } from '@/data/task';
 
@@ -14,7 +15,9 @@ const EditTaskPage = async ({ params }: { params: Promise<{ id: string }> }) => 
 	}
 	return (
 		<div className="flex flex-col justify-center py-20 bg-paper min-h-full">
-			<EditTaskForm task={task} />
+			{/* .bind() は Server Component で行う。Client Component の描画中に行うと、
+			    JavaScript なしの送信が失敗したときにサーバーの再描画が終わらなくなる */}
+			<EditTaskForm task={task} updateTaskAction={updateTask.bind(null, task._id)} />
 		</div>
 	);
 };

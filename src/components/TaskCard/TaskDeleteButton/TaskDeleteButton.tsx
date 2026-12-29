@@ -28,9 +28,10 @@ const SubmitButton = () => {
 };
 
 const TaskDeleteButton: React.FC<TaskDeleteButtonProps> = ({ id }) => {
-	const deleteTaskWithId = deleteTask.bind(null, id);
+	// id は .bind() せず hidden input で渡す。Client Component の描画中に .bind() すると、
+	// JavaScript なしの送信が失敗したときにサーバーの再描画が終わらなくなる
 	const initialState: FormState = { error: '' };
-	const [state, formAction] = useActionState(deleteTaskWithId, initialState);
+	const [state, formAction] = useActionState(deleteTask, initialState);
 
 	useEffect(() => {
 		if (state && state.error !== '') {
@@ -40,6 +41,7 @@ const TaskDeleteButton: React.FC<TaskDeleteButtonProps> = ({ id }) => {
 
 	return (
 		<form action={formAction}>
+			<input type="hidden" name="id" value={id} />
 			<SubmitButton />
 		</form>
 	);
