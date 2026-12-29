@@ -20,7 +20,7 @@ const redirectedTo = (result: boolean | Response) => {
 describe('authorized（proxy のリダイレクト判定）', () => {
 	it.each(['/', '/completed', '/expired', '/new', '/edit/abc'])(
 		'未ログインで %s を開くと、戻り先を付けて /login へ移す',
-		(path) => {
+		path => {
 			expect(redirectedTo(authorize(path, null))).toBe(
 				`/login?callbackUrl=${encodeURIComponent(path)}`,
 			);
@@ -39,15 +39,15 @@ describe('authorized（proxy のリダイレクト判定）', () => {
 		expect(redirectedTo(authorize('/', withoutId))).toBe('/login?callbackUrl=%2F');
 	});
 
-	it.each(['/login', '/signup'])('未ログインでも %s は開ける', (path) => {
+	it.each(['/login', '/signup'])('未ログインでも %s は開ける', path => {
 		expect(authorize(path, null)).toBe(true);
 	});
 
-	it.each(['/login', '/signup'])('ログイン済みで %s を開くと / へ移す', (path) => {
+	it.each(['/login', '/signup'])('ログイン済みで %s を開くと / へ移す', path => {
 		expect(redirectedTo(authorize(path, loggedIn))).toBe('/');
 	});
 
-	it.each(['/', '/edit/abc'])('ログイン済みなら %s は開ける', (path) => {
+	it.each(['/', '/edit/abc'])('ログイン済みなら %s は開ける', path => {
 		expect(authorize(path, loggedIn)).toBe(true);
 	});
 });

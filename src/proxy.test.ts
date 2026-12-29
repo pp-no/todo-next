@@ -14,7 +14,7 @@ const matches = (path: string, headers?: Record<string, string>) =>
 describe('proxy の matcher', () => {
 	it.each(['/', '/completed', '/new', '/edit/abc', '/login', '/signup'])(
 		'画面 %s には適用する',
-		(path) => {
+		path => {
 			expect(matches(path)).toBe(true);
 		},
 	);
@@ -25,7 +25,7 @@ describe('proxy の matcher', () => {
 		'/_next/image',
 		'/favicon.ico',
 		'/next.svg',
-	])('%s には適用しない', (path) => {
+	])('%s には適用しない', path => {
 		expect(matches(path)).toBe(false);
 	});
 
