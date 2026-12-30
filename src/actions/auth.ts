@@ -2,7 +2,8 @@
 
 import bcrypt from 'bcryptjs';
 import { AuthError } from 'next-auth';
-import { signIn, signOut } from '@/auth';
+import { redirect } from 'next/navigation';
+import { auth, signIn, signOut } from '@/auth';
 import { getUserByEmail, createUser } from '@/data/user';
 import { getSafeCallbackUrl } from '@/utils/callbackUrl';
 
@@ -121,6 +122,27 @@ export const login = async (
 
 	// signup と同じく、成功時はここに到達しない
 	return { error: '' };
+};
+
+const OAUTH_PROVIDERS = ['github', 'google'];
+
+export const loginWithOAuth = async (formData: FormData): Promise<void> => {
+	// フォームの値は書き換えられるため、許可したプロバイダ以外は受け付けない
+	const provider = formData.get('provider');
+	if (typeof provider !== 'string' || !OAUTH_PROVIDERS.includes(provider)) {
+		redirect('/login');
+	}
+
+	const redirectTo = getSafeCallbackUrl(formData.get('callbackUrl'));
+
+	// ログイン中に OAuth を完了すると、メールが違っても現在のユーザーに連携されるため signIn しない
+	const session = await auth();
+	if (session?.user?.id) {
+		redirect(redirectTo);
+	}
+
+	// signIn は NEXT_REDIRECT を throw するため、捕まえない
+	await signIn(provider, { redirectTo });
 };
 
 export const logout = async (): Promise<void> => {
