@@ -27,7 +27,7 @@ Next.js の App Router は、従来の Pages Router と設計思想が大きく�
 | フィルタリング | すべて・未完了・完了済みで絞り込み |
 | 期限切れ検出 | 期限を過ぎたタスクを自動判定して一覧表示 |
 | 期限間近アラート | 期限まで3日以内のタスクをカード上で強調表示 |
-| ユーザー認証 | メール/パスワードで新規登録・ログイン・ログアウト。タスクはユーザーごとに分離 |
+| ユーザー認証 | メール/パスワードで新規登録・ログイン・ログアウト。GitHub / Google でもログイン可能。タスクはユーザーごとに分離 |
 
 ---
 
@@ -61,7 +61,7 @@ npm install
 
 ### 3. 環境変数の設定
 
-プロジェクトルートに `.env` ファイルを作成して以下を設定してください。
+`.env.example` を `.env` にコピーして、以下を設定してください。
 
 ```env
 # MongoDB 接続文字列
@@ -69,7 +69,24 @@ DB_URI=mongodb+srv://<ユーザー名>:<パスワード>@<クラスター>.mongo
 
 # セッション JWT の署名鍵（openssl rand -base64 32 で生成）
 AUTH_SECRET=<署名鍵>
+
+# GitHub / Google ログイン（使わない場合は省略可）
+AUTH_GITHUB_ID=<GitHub の Client ID>
+AUTH_GITHUB_SECRET=<GitHub の Client Secret>
+AUTH_GOOGLE_ID=<Google の Client ID>
+AUTH_GOOGLE_SECRET=<Google の Client Secret>
 ```
+
+GitHub / Google ログインを使う場合は、それぞれのサービスでアプリを作成し、コールバック URL（リダイレクト URI）に次を登録します。
+
+| サービス | 作成場所 | コールバック URL |
+|---|---|---|
+| GitHub | [Developer settings](https://github.com/settings/developers) の OAuth App | `http://localhost:3000/api/auth/callback/github` |
+| Google | Google Auth Platform の Clients | `http://localhost:3000/api/auth/callback/google` |
+
+- 4つの変数が未設定でも、メール/パスワードのログインは使えます。GitHub / Google のボタンを押すとエラーになります
+- 同じメールアドレスが別の方法で登録済みの場合は、アカウントを連携せずにログインを拒否します
+- Vercel のプレビュー環境は URL が毎回変わり、コールバック URL が一致しないため、GitHub / Google ログインは使えません
 
 ### 4. 開発サーバーの起動
 
