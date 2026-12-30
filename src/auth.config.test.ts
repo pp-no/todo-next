@@ -51,3 +51,23 @@ describe('authorized（proxy のリダイレクト判定）', () => {
 		expect(authorize(path, loggedIn)).toBe(true);
 	});
 });
+
+describe('signIn（ログインを許可するかの判定）', () => {
+	const signIn = (provider: string, email?: string) =>
+		authConfig.callbacks.signIn({
+			user: { email },
+			account: { provider, providerAccountId: '1', type: 'oauth' },
+		});
+
+	it.each(['github', 'google'])('%s はメールがあれば許可する', provider => {
+		expect(signIn(provider, 'user@example.com')).toBe(true);
+	});
+
+	it.each(['github', 'google'])('%s はメールがなければ拒否する', provider => {
+		expect(signIn(provider)).toBe(false);
+	});
+
+	it('credentials は authorize で確認済みなので許可する', () => {
+		expect(signIn('credentials')).toBe(true);
+	});
+});

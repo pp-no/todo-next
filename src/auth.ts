@@ -24,6 +24,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 		return mongoose.connection.getClient();
 	}),
 	providers: [
+		...authConfig.providers,
 		Credentials({
 			credentials: {
 				email: { label: 'メールアドレス', type: 'email' },
