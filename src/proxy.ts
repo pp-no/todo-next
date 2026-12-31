@@ -1,35 +1,19 @@
-import { NextResponse } from 'next/server'
-import type { NextRequest } from 'next/server'
+import NextAuth from 'next-auth';
+import { authConfig } from '@/auth.config';
 
-const IS_AUTH_ENABLED = process.env.IS_BASIC_AUTH_ENABLED === 'true'
-const BASIC_AUTH_USER = process.env.BASIC_AUTH_USER
-const BASIC_AUTH_PASS = process.env.BASIC_AUTH_PASS
+// DB に触らない auth.config だけを読む。判定の中身は callbacks.authorized にある。
+const { auth } = NextAuth(authConfig);
 
-export function proxy(request: NextRequest) {
-  // 認証を無効化する条件（本番など）
-  if (!IS_AUTH_ENABLED) {
-    return NextResponse.next()
-  }
-
-  const auth = request.headers.get('authorization')
-
-  if (auth) {
-    const value = auth.split(' ')[1]
-    const [u, p] = Buffer.from(value, 'base64').toString().split(':')
-
-    if (u === BASIC_AUTH_USER && p === BASIC_AUTH_PASS) {
-      return NextResponse.next()
-    }
-  }
-
-  return new NextResponse('認証が必要です', {
-    status: 401,
-    headers: {
-      'WWW-Authenticate': 'Basic realm="Secure Area"',
-    },
-  })
-}
+export default auth;
 
 export const config = {
-  matcher: ['/', '/((?!_next|favicon.ico|api).*)'],
-}
+	matcher: [
+		{
+			// /api/auth、_next、静的ファイル（拡張子を持つパス）を除く
+			source: '/((?!api/auth|_next|.*\\..*).*)',
+			// Server Action は除く。ここでセッション Cookie を再発行すると、
+			// ログアウトで削除した Cookie が復活しうる。認可は DAL が担う。
+			missing: [{ type: 'header', key: 'next-action' }],
+		},
+	],
+};
