@@ -1,8 +1,16 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
+import type { Session } from 'next-auth';
 
 vi.mock('@/auth', () => ({
+	auth: vi.fn(),
 	signIn: vi.fn(),
 	signOut: vi.fn(),
+}));
+// 実物の redirect と同じく、例外を投げて後続の処理を止める
+vi.mock('next/navigation', () => ({
+	redirect: vi.fn((url: string) => {
+		throw new Error(`NEXT_REDIRECT ${url}`);
+	}),
 }));
 vi.mock('@/data/user', () => ({
 	getUserByEmail: vi.fn(),
@@ -16,10 +24,13 @@ vi.mock('next-auth', async () => {
 });
 
 import { CredentialsSignin, CallbackRouteError } from '@auth/core/errors';
-import { signIn, signOut } from '@/auth';
-import { login, logout } from '@/actions/auth';
+import { redirect } from 'next/navigation';
+import { auth, signIn, signOut } from '@/auth';
+import { login, loginWithOAuth, logout } from '@/actions/auth';
 
 const mockedSignIn = vi.mocked(signIn);
+// auth は複数の呼び出しシグネチャを持つため、引数なしでセッションを返す型に絞る
+const mockedAuth = vi.mocked(auth) as unknown as Mock<() => Promise<Session | null>>;
 
 const form = (entries: Record<string, string>) => {
 	const formData = new FormData();
@@ -88,6 +99,51 @@ describe('login', () => {
 		mockedSignIn.mockRejectedValue(new Error('NEXT_REDIRECT'));
 
 		await expect(login({ error: '' }, form(credentials))).rejects.toThrow('NEXT_REDIRECT');
+	});
+});
+
+describe('loginWithOAuth', () => {
+	beforeEach(() => {
+		vi.resetAllMocks();
+		// resetAllMocks で実装が消えるため、例外を投げる動きを入れ直す
+		vi.mocked(redirect).mockImplementation(url => {
+			throw new Error(`NEXT_REDIRECT ${url}`);
+		});
+	});
+
+	it.each(['github', 'google'])('%s の signIn に戻り先を渡す', async provider => {
+		await loginWithOAuth(form({ provider, callbackUrl: '/completed' }));
+
+		expect(mockedSignIn).toHaveBeenCalledWith(provider, { redirectTo: '/completed' });
+	});
+
+	it('外部サイトの戻り先は / に置き換える', async () => {
+		await loginWithOAuth(form({ provider: 'github', callbackUrl: 'https://evil.example' }));
+
+		expect(mockedSignIn).toHaveBeenCalledWith('github', { redirectTo: '/' });
+	});
+
+	it.each(['credentials', 'unknown', ''])(
+		'provider が %j なら signIn せず /login へ移す',
+		async provider => {
+			await expect(loginWithOAuth(form({ provider }))).rejects.toThrow('NEXT_REDIRECT /login');
+			expect(mockedSignIn).not.toHaveBeenCalled();
+		},
+	);
+
+	it('ログイン済みなら signIn せず戻り先へ移す', async () => {
+		mockedAuth.mockResolvedValue({ user: { id: 'user-a' }, expires: '2099-01-01T00:00:00.000Z' });
+
+		await expect(
+			loginWithOAuth(form({ provider: 'github', callbackUrl: '/completed' })),
+		).rejects.toThrow('NEXT_REDIRECT /completed');
+		expect(mockedSignIn).not.toHaveBeenCalled();
+	});
+
+	it('signIn が投げる NEXT_REDIRECT は握りつぶさない', async () => {
+		mockedSignIn.mockRejectedValue(new Error('NEXT_REDIRECT'));
+
+		await expect(loginWithOAuth(form({ provider: 'github' }))).rejects.toThrow('NEXT_REDIRECT');
 	});
 });
 

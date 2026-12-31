@@ -1,6 +1,7 @@
 'use client';
 
 import { login, LoginFormState } from '@/actions/auth';
+import OAuthButtons from '@/components/OAuthButtons/OAuthButtons';
 import Link from 'next/link';
 import { useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
@@ -28,11 +29,15 @@ const SubmitButton = () => {
 
 interface LoginFormProps {
 	callbackUrl: string;
+	// OAuth ログインの失敗で戻ってきたときの案内
+	errorMessage: string | null;
 }
 
-const LoginForm = ({ callbackUrl }: LoginFormProps) => {
+const LoginForm = ({ callbackUrl, errorMessage }: LoginFormProps) => {
 	const initialState: LoginFormState = { error: '' };
 	const [state, formAction] = useActionState(login, initialState);
+	// フォームを送信した後は、その結果を優先する
+	const error = state.error || errorMessage;
 
 	return (
 		<div className="max-w-md mx-auto px-4">
@@ -44,9 +49,9 @@ const LoginForm = ({ callbackUrl }: LoginFormProps) => {
 
 			{/* フォーム */}
 			<form action={formAction} className="sketch-card p-6">
-				{state.error && (
+				{error && (
 					<div role="alert" className="mb-6 p-4 bg-berry/10 border border-berry/40 rounded-2xl">
-						<p className="text-berry text-sm font-bold">{state.error}</p>
+						<p className="text-berry text-sm font-bold">{error}</p>
 					</div>
 				)}
 
@@ -83,6 +88,8 @@ const LoginForm = ({ callbackUrl }: LoginFormProps) => {
 
 				<SubmitButton />
 			</form>
+
+			<OAuthButtons callbackUrl={callbackUrl} />
 
 			<p className="mt-6 text-center text-sm text-ink-soft">
 				アカウントをお持ちでない方は{' '}

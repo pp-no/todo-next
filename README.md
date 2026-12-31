@@ -27,7 +27,7 @@ Next.js の App Router は、従来の Pages Router と設計思想が大きく�
 | フィルタリング | すべて・未完了・完了済みで絞り込み |
 | 期限切れ検出 | 期限を過ぎたタスクを自動判定して一覧表示 |
 | 期限間近アラート | 期限まで3日以内のタスクをカード上で強調表示 |
-| ユーザー認証 | メール/パスワードで新規登録・ログイン・ログアウト。タスクはユーザーごとに分離 |
+| ユーザー認証 | メール/パスワードで新規登録・ログイン・ログアウト。GitHub / Google でもログイン可能。タスクはユーザーごとに分離 |
 
 ---
 
@@ -61,7 +61,7 @@ npm install
 
 ### 3. 環境変数の設定
 
-プロジェクトルートに `.env` ファイルを作成して以下を設定してください。
+`.env.example` を `.env` にコピーして、以下を設定してください。
 
 ```env
 # MongoDB 接続文字列
@@ -69,7 +69,23 @@ DB_URI=mongodb+srv://<ユーザー名>:<パスワード>@<クラスター>.mongo
 
 # セッション JWT の署名鍵（openssl rand -base64 32 で生成）
 AUTH_SECRET=<署名鍵>
+
+# GitHub / Google ログイン（使わない場合は省略可）
+AUTH_GITHUB_ID=<GitHub の Client ID>
+AUTH_GITHUB_SECRET=<GitHub の Client Secret>
+AUTH_GOOGLE_ID=<Google の Client ID>
+AUTH_GOOGLE_SECRET=<Google の Client Secret>
 ```
+
+GitHub / Google ログインを使う場合は、それぞれのサービスでアプリを作成し、コールバック URL（リダイレクト URI）に次を登録します。
+
+| サービス | 作成場所 | コールバック URL |
+|---|---|---|
+| GitHub | [Developer settings](https://github.com/settings/developers) の OAuth App | `http://localhost:3000/api/auth/callback/github` |
+| Google | Google Auth Platform の Clients | `http://localhost:3000/api/auth/callback/google` |
+
+- 4つの変数が未設定でも、メール/パスワードのログインは使えます。GitHub / Google のボタンを押すと、移動先の GitHub / Google の画面でエラーになります
+- 同じメールアドレスが別の方法で登録済みの場合は、アカウントを連携せずにログインを拒否します
 
 ### 4. 開発サーバーの起動
 
@@ -78,6 +94,53 @@ npm run dev
 ```
 
 ブラウザで [http://localhost:3000](http://localhost:3000) を開いて確認できます。
+
+---
+
+## 公開する場合の設定
+
+他の人も使えるように公開するときに、ローカルの設定に加えて必要になる作業です。`<公開URL>` は公開先のドメインに置き換えてください。
+
+### 1. GitHub（OAuth App）
+
+[Developer settings](https://github.com/settings/developers) で、アプリの Redirect URI に次を追加します。Homepage URL も公開先に変更します。
+
+```
+https://<公開URL>/api/auth/callback/github
+```
+
+### 2. Google（Google Auth Platform）
+
+1. Clients：Authorized redirect URIs に次を追加する
+
+   ```
+   https://<公開URL>/api/auth/callback/google
+   ```
+
+2. Branding：アプリ名・連絡先・ホームページ・プライバシーポリシーの URL などを入力する
+3. Audience：Publish app で「テスト中」から「本番」に切り替える（テスト中は Test users に登録した人だけがログインできる）
+
+ログイン画面にアプリ名やロゴを表示するには、Google の確認が必要になる場合があります。
+
+### 3. Vercel（環境変数）
+
+Production に次を設定し、再デプロイします。値はリポジトリにコミットしないでください。
+
+| 変数名 | 値 |
+|---|---|
+| `DB_URI` | 本番用 DB の接続文字列（開発用とは分ける） |
+| `AUTH_SECRET` | 本番用に新しく生成した署名鍵 |
+| `AUTH_GITHUB_ID` / `AUTH_GITHUB_SECRET` | GitHub の Client ID / Client Secret |
+| `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | Google の Client ID / Client Secret |
+
+Vercel のプレビューデプロイは URL が毎回変わり、コールバック URL が一致しないため、GitHub / Google ログインは使えません。確認はローカルか本番で行います。
+
+### 4. 不特定多数に公開する前の検討事項
+
+- [ ] プライバシーポリシーのページ
+- [ ] 退会機能（アカウントとタスクの削除）
+- [ ] 不正利用対策（登録・ログインの回数制限、メールアドレスの本人確認）
+- [ ] パスワードの再設定
 
 ---
 
